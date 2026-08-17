@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz — Niveles de Atención EPS Rural CUSAM</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: linear-gradient(135deg,#f4f7fb,#e8eef7);
+    color: #172033;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .container {
+    width: 100%;
+    max-width: 720px;
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 12px 35px rgba(0,0,0,.12);
+    overflow: hidden;
+  }
+  header {
+    padding: 28px;
+    background: #173b6c;
+    color: white;
+    text-align: center;
+  }
+  header h1 { margin: 0 0 8px; font-size: 25px; }
+  header p { margin: 0; opacity: .9; }
+  main { padding: 28px; }
+  .hidden { display: none !important; }
+  label { display:block; font-weight:700; margin-bottom:8px; }
+  input[type="text"] {
+    width:100%; padding:14px; border:1px solid #cbd5e1;
+    border-radius:10px; font-size:16px;
+  }
+  button {
+    border:0; border-radius:10px; padding:13px 20px;
+    font-size:16px; font-weight:700; cursor:pointer;
+    background:#173b6c; color:white;
+  }
+  button:hover { opacity:.92; }
+  .primary { width:100%; margin-top:18px; }
+  .progress {
+    height:9px; background:#e5e7eb; border-radius:20px; overflow:hidden;
+    margin: 8px 0 25px;
+  }
+  .progress-bar { height:100%; background:#2f6fb3; width:0%; transition:.25s; }
+  .question-number { color:#64748b; font-weight:700; margin-bottom:8px; }
+  .question { font-size:21px; font-weight:700; line-height:1.35; margin-bottom:20px; }
+  .option {
+    display:block; width:100%; text-align:left; margin:10px 0;
+    padding:15px; border:1px solid #d5dce6; border-radius:12px;
+    background:#f8fafc; color:#172033; font-weight:500;
+  }
+  .option:hover { background:#eef4fb; }
+  .option.selected { border:2px solid #173b6c; background:#eaf2fb; }
+  .nav { display:flex; justify-content:space-between; gap:12px; margin-top:22px; }
+  .nav button { flex:1; }
+  .secondary { background:#64748b; }
+  .result {
+    text-align:center; padding:15px 0;
+  }
+  .score {
+    font-size:48px; font-weight:800; color:#173b6c; margin:15px 0;
+  }
+  .review {
+    text-align:left; margin-top:25px;
+  }
+  .review-item {
+    border-left:5px solid #94a3b8; padding:12px 15px;
+    margin:12px 0; background:#f8fafc; border-radius:6px;
+  }
+  .correct { border-left-color:#16a34a; }
+  .incorrect { border-left-color:#dc2626; }
+  .small { color:#64748b; font-size:13px; line-height:1.5; }
+  footer { text-align:center; padding:0 28px 25px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Quiz: Niveles de Atención</h1>
+    <p>EPS Rural — CUSAM</p>
+  </header>
+
+  <main>
+    <!-- INICIO -->
+    <section id="startScreen">
+      <p><strong>Instrucciones:</strong> responde las 5 preguntas seleccionando una sola opción.</p>
+      <p class="small">El cuestionario está diseñado exclusivamente con base en el material proporcionado.</p>
+
+      <label for="participantName">Nombre del participante</label>
+      <input id="participantName" type="text" placeholder="Escribe tu nombre completo" autocomplete="name">
+
+      <button class="primary" onclick="startQuiz()">Comenzar quiz</button>
+    </section>
+
+    <!-- QUIZ -->
+    <section id="quizScreen" class="hidden">
+      <div class="question-number" id="questionNumber"></div>
+      <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+
+      <div class="question" id="questionText"></div>
+      <div id="options"></div>
+
+      <div class="nav">
+        <button id="prevBtn" class="secondary" onclick="previousQuestion()">Anterior</button>
+        <button id="nextBtn" onclick="nextQuestion()">Siguiente</button>
+      </div>
+    </section>
+
+    <!-- RESULTADO -->
+    <section id="resultScreen" class="hidden">
+      <div class="result">
+        <h2>Quiz completado</h2>
+        <p id="resultName"></p>
+        <div class="score" id="score"></div>
+        <p id="scoreMessage"></p>
+      </div>
+
+      <div class="review" id="review"></div>
+
+      <button class="primary" onclick="restartQuiz()">Realizar nuevamente</button>
+    </section>
+  </main>
+
+  <footer>
+    <p class="small">Quiz educativo — Niveles de Atención EPS Rural CUSAM</p>
+  </footer>
+</div>
+
+<script>
+/*
+ * ==========================================================
+ * CONFIGURACIÓN DEL REGISTRO
+ * ==========================================================
+ *
+ * Para guardar automáticamente las respuestas en una página
+ * externa/hoja de cálculo, coloca aquí la URL de tu endpoint.
+ *
+ * Ejemplo:
+ * const REGISTRATION_URL = "https://tu-servidor.com/api/respuestas";
+ *
+ * Si se deja vacío, el quiz funciona localmente y muestra
+ * los resultados al participante, pero NO envía datos externos.
+ */
+const REGISTRATION_URL = "";
+
+const questions = [
+  {
+    question: "¿En cuántos niveles de atención se distribuye la Red de Servicios de Salud del MSPAS?",
+    options: ["2", "3", "4", "5"],
+    answer: 1
+  },
+  {
+    question: "¿Cuál de los siguientes establecimientos pertenece al primer nivel de atención?",
+    options: ["Hospital Regional", "Hospital Departamental", "Puesto de Salud", "Hospital Especializado"],
+    answer: 2
+  },
+  {
+    question: "¿Qué característica diferencia principalmente al segundo nivel del primero?",
+    options: [
+      "No realiza actividades de prevención",
+      "Utiliza métodos y tecnologías diagnósticas y terapéuticas de mayor complejidad",
+      "Atiende exclusivamente emergencias",
+      "Solo brinda atención comunitaria"
+    ],
+    answer: 1
+  },
+  {
+    question: "¿Cuál de los siguientes corresponde al tercer nivel de atención?",
+    options: ["Centro Comunitario de Salud", "Puesto de Salud", "Hospital Regional", "Centro de Salud Tipo B"],
+    answer: 2
+  },
+  {
+    question: "¿Cuál es la finalidad de la contrarreferencia?",
+    options: [
+      "Suspender el seguimiento del paciente",
+      "Derivar al paciente hacia un establecimiento de menor capacidad sin seguimiento",
+      "Garantizar el seguimiento del paciente después de ser atendido",
+      "Evitar la documentación del traslado"
+    ],
+    answer: 2
+  }
+];
+
+let currentQuestion = 0;
+let selectedAnswers = [];
+let participantName = "";
+
+function startQuiz() {
+  const name = document.getElementById("participantName").value.trim();
+
+  if (!name) {
+    alert("Por favor, ingresa tu nombre para comenzar.");
+    return;
+  }
+
+  participantName = name;
+  selectedAnswers = new Array(questions.length).fill(null);
+  currentQuestion = 0;
+
+  document.getElementById("startScreen").classList.add("hidden");
+  document.getElementById("quizScreen").classList.remove("hidden");
+
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentQuestion];
+
+  document.getElementById("questionNumber").textContent =
+    `Pregunta ${currentQuestion + 1} de ${questions.length}`;
+
+  document.getElementById("progressBar").style.width =
+    `${((currentQuestion + 1) / questions.length) * 100}%`;
+
+  document.getElementById("questionText").textContent = q.question;
+
+  const optionsContainer = document.getElementById("options");
+  optionsContainer.innerHTML = "";
+
+  q.options.forEach((option, index) => {
+    const button = document.createElement("button");
+    button.className = "option";
+    button.textContent = `${String.fromCharCode(65 + index)}) ${option}`;
+
+    if (selectedAnswers[currentQuestion] === index) {
+      button.classList.add("selected");
+    }
+
+    button.onclick = () => selectOption(index);
+    optionsContainer.appendChild(button);
+  });
+
+  document.getElementById("prevBtn").disabled = currentQuestion === 0;
+
+  document.getElementById("nextBtn").textContent =
+    currentQuestion === questions.length - 1 ? "Finalizar quiz" : "Siguiente";
+}
+
+function selectOption(index) {
+  selectedAnswers[currentQuestion] = index;
+  renderQuestion();
+}
+
+function nextQuestion() {
+  if (selectedAnswers[currentQuestion] === null) {
+    alert("Selecciona una respuesta antes de continuar.");
+    return;
+  }
+
+  if (currentQuestion < questions.length - 1) {
+    currentQuestion++;
+    renderQuestion();
+  } else {
+    finishQuiz();
+  }
+}
+
+function previousQuestion() {
+  if (currentQuestion > 0) {
+    currentQuestion--;
+    renderQuestion();
+  }
+}
+
+async function finishQuiz() {
+  let score = 0;
+
+  questions.forEach((q, i) => {
+    if (selectedAnswers[i] === q.answer) score++;
+  });
+
+  document.getElementById("quizScreen").classList.add("hidden");
+  document.getElementById("resultScreen").classList.remove("hidden");
+
+  document.getElementById("resultName").textContent =
+    `Participante: ${participantName}`;
+
+  document.getElementById("score").textContent =
+    `${score} / ${questions.length}`;
+
+  const percentage = Math.round((score / questions.length) * 100);
+
+  document.getElementById("scoreMessage").textContent =
+    `Puntuación: ${percentage}%`;
+
+  const review = document.getElementById("review");
+  review.innerHTML = "";
+
+  questions.forEach((q, i) => {
+    const item = document.createElement("div");
+    const isCorrect = selectedAnswers[i] === q.answer;
+
+    item.className = `review-item ${isCorrect ? "correct" : "incorrect"}`;
+
+    item.innerHTML = `
+      <strong>Pregunta ${i + 1}</strong><br>
+      Tu respuesta: ${q.options[selectedAnswers[i]]}<br>
+      ${isCorrect
+        ? "✓ Correcta"
+        : `✗ Incorrecta. Respuesta correcta: ${q.options[q.answer]}`}
+    `;
+
+    review.appendChild(item);
+  });
+
+  // Registro externo, si se configuró una URL.
+  if (REGISTRATION_URL) {
+    const payload = {
+      nombre: participantName,
+      puntuacion: score,
+      porcentaje: percentage,
+      respuestas: selectedAnswers.map((answer, i) => ({
+        pregunta: i + 1,
+        respuesta: questions[i].options[answer],
+        correcta: questions[i].options[questions[i].answer],
+        esCorrecta: answer === questions[i].answer
+      })),
+      fecha: new Date().toISOString()
+    };
+
+    try {
+      await fetch(REGISTRATION_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+      });
+    } catch (error) {
+      console.error("No se pudo registrar el resultado:", error);
+    }
+  }
+}
+
+function restartQuiz() {
+  document.getElementById("resultScreen").classList.add("hidden");
+  document.getElementById("startScreen").classList.remove("hidden");
+  document.getElementById("participantName").value = "";
+}
+</script>
+
+</body>
+</html>
